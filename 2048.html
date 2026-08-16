@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>ZONE 2048</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background: #080a0d;
+    color: white;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+}
+
+.game {
+    width: 94%;
+    max-width: 500px;
+    padding: 25px 10px 40px;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.logo {
+    font-size: 34px;
+    font-weight: bold;
+}
+
+.logo span {
+    color: #39ff14;
+}
+
+.score-box {
+    background: #15191d;
+    border: 1px solid #29302f;
+    border-radius: 10px;
+    padding: 8px 15px;
+    text-align: center;
+}
+
+.score-title {
+    color: #888;
+    font-size: 12px;
+}
+
+#score {
+    color: #39ff14;
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.info {
+    color: #aaa;
+    line-height: 1.6;
+    margin-bottom: 18px;
+}
+
+button {
+    border: none;
+    border-radius: 9px;
+    padding: 12px 18px;
+    background: #39ff14;
+    color: #000;
+    font-weight: bold;
+    font-size: 15px;
+    margin-bottom: 18px;
+}
+
+.board {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    background: #11161a;
+    border: 2px solid #252d32;
+    border-radius: 16px;
+    padding: 8px;
+
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+
+    touch-action: none;
+}
+
+.cell {
+    background: #191f23;
+    border-radius: 9px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    font-size: clamp(20px, 7vw, 34px);
+    font-weight: bold;
+
+    transition: 0.12s;
+}
+
+.cell:not(:empty) {
+    background: #173d17;
+    color: #39ff14;
+    box-shadow: 0 0 10px rgba(57,255,20,0.15);
+}
+
+.cell[data-value="4"] {
+    color: #8cff72;
+}
+
+.cell[data-value="8"] {
+    color: #b6ff00;
+}
+
+.cell[data-value="16"] {
+    color: #dfff00;
+}
+
+.cell[data-value="32"] {
+    color: #fff000;
+}
+
+.cell[data-value="64"] {
+    color: #ffcc00;
+}
+
+.cell[data-value="128"],
+.cell[data-value="256"],
+.cell[data-value="512"],
+.cell[data-value="1024"],
+.cell[data-value="2048"] {
+    color: white;
+    background: #276b1d;
+    box-shadow: 0 0 18px rgba(57,255,20,0.4);
+}
+
+.message {
+    text-align: center;
+    margin-top: 20px;
+    min-height: 30px;
+    color: #39ff14;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.back {
+    display: block;
+    margin-top: 25px;
+    text-align: center;
+    color: #777;
+    text-decoration: none;
+}
+
+.back:hover {
+    color: #39ff14;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <div class="header">
+
+        <div class="logo">
+            <span>ZONE</span> 2048
+        </div>
+
+        <div class="score-box">
+            <div class="score-title">SCORE</div>
+            <div id="score">0</div>
+        </div>
+
+    </div>
+
+    <p class="info">
+        Combine matching numbers and reach
+        <strong style="color:#39ff14;">2048</strong>!
+        Swipe on the board to move.
+    </p>
+
+    <button onclick="newGame()">
+        NEW GAME
+    </button>
+
+    <div id="board" class="board"></div>
+
+    <div id="message" class="message"></div>
+
+    <a class="back" href="games.html">
+        ← Back to Games
+    </a>
+
+</div>
+
+
+<script>
+
+let board = [];
+let score = 0;
+
+const boardElement = document.getElementById("board");
+const scoreElement = document.getElementById("score");
+const messageElement = document.getElementById("message");
+
+
+function newGame() {
+
+    board = [
+        [0,0,0,0],
+        [0,0,0,0],
+        [0,0,0,0],
+        [0,0,0,0]
+    ];
+
+    score = 0;
+    messageElement.textContent = "";
+
+    addRandomTile();
+    addRandomTile();
+
+    draw();
+}
+
+
+function addRandomTile() {
+
+    let empty = [];
+
+    for (let r = 0; r < 4; r++) {
+
+        for (let c = 0; c < 4; c++) {
+
+            if (board[r][c] === 0) {
+                empty.push([r,c]);
+            }
+
+        }
+
+    }
+
+    if (empty.length === 0) return;
+
+    const position =
+        empty[Math.floor(Math.random() * empty.length)];
+
+    board[position[0]][position[1]] =
+        Math.random() < 0.9 ? 2 : 4;
+}
+
+
+function draw() {
+
+    boardElement.innerHTML = "";
+
+    for (let r = 0; r < 4; r++) {
+
+        for (let c = 0; c < 4; c++) {
+
+            const cell = document.createElement("div");
+
+            cell.className = "cell";
+
+            const value = board[r][c];
+
+            if (value !== 0) {
+
+                cell.textContent = value;
+                cell.dataset.value = value;
+
+            }
+
+            boardElement.appendChild(cell);
+
+        }
+
+    }
+
+    scoreElement.textContent = score;
+}
+
+
+function slide(row) {
+
+    let arr = row.filter(x => x !== 0);
+
+    for (let i = 0; i < arr.length - 1; i++) {
+
+        if (arr[i] === arr[i + 1]) {
+
+            arr[i] *= 2;
+
+            score += arr[i];
+
+            arr[i + 1] = 0;
+        }
+
+    }
+
+    arr = arr.filter(x => x !== 0);
+
+    while (arr.length < 4) {
+        arr.push(0);
+    }
+
+    return arr;
+}
+
+
+function moveLeft() {
+
+    let changed = false;
+
+    for (let r = 0; r < 4; r++) {
+
+        const old = [...board[r]];
+
+        board[r] = slide(board[r]);
+
+        if (old.join() !== board[r].join()) {
+            changed = true;
+        }
+
+    }
+
+    return changed;
+}
+
+
+function moveRight() {
+
+    let changed = false;
+
+    for (let r = 0; r < 4; r++) {
+
+        const old = [...board[r]];
+
+        board[r] =
+            slide([...board[r]].reverse()).reverse();
+
+        if (old.join() !== board[r].join()) {
+            changed = true;
+        }
+
+    }
+
+    return changed;
+}
+
+
+function moveUp() {
+
+    let changed = false;
+
+    for (let c = 0; c < 4; c++) {
+
+        let column = [];
+
+        for (let r = 0; r < 4; r++) {
+            column.push(board[r][c]);
+        }
+
+        const old = [...column];
+
+        column = slide(column);
+
+        for (let r = 0; r < 4; r++) {
+            board[r][c] = column[r];
+        }
+
+        if (old.join() !== column.join()) {
+            changed = true;
+        }
+
+    }
+
+    return changed;
+}
+
+
+function moveDown() {
+
+    let changed = false;
+
+    for (let c = 0; c < 4; c++) {
+
+        let column = [];
+
+        for (let r = 0; r < 4; r++) {
+            column.push(board[r][c]);
+        }
+
+        const old = [...column];
+
+        column =
+            slide([...column].reverse()).reverse();
+
+        for (let r = 0; r < 4; r++) {
+            board[r][c] = column[r];
+        }
+
+        if (old.join() !== column.join()) {
+            changed = true;
+        }
+
+    }
+
+    return changed;
+}
+
+
+function hasMoves() {
+
+    for (let r = 0; r < 4; r++) {
+
+        for (let c = 0; c < 4; c++) {
+
+            if (board[r][c] === 0) {
+                return true;
+            }
+
+            if (
+                c < 3 &&
+                board[r][c] === board[r][c + 1]
+            ) {
+                return true;
+            }
+
+            if (
+                r < 3 &&
+                board[r][c] === board[r + 1][c]
+            ) {
+                return true;
+            }
+
+        }
+
+    }
+
+    return false;
+}
+
+
+function checkWin() {
+
+    for (let r = 0; r < 4; r++) {
+
+        for (let c = 0; c < 4; c++) {
+
+            if (board[r][c] >= 2048) {
+
+                messageElement.textContent =
+                    "🏆 YOU REACHED 2048!";
+
+                return;
+            }
+
+        }
+
+    }
+}
+
+
+function makeMove(direction) {
+
+    let changed = false;
+
+    if (direction === "left") {
+        changed = moveLeft();
+    }
+
+    if (direction === "right") {
+        changed = moveRight();
+    }
+
+    if (direction === "up") {
+        changed = moveUp();
+    }
+
+    if (direction === "down") {
+        changed = moveDown();
+    }
+
+    if (changed) {
+
+        addRandomTile();
+        draw();
+        checkWin();
+
+        if (!hasMoves()) {
+            messageElement.textContent =
+                "💀 GAME OVER";
+        }
+
+    }
+
+}
+
+
+document.addEventListener("keydown", function(e) {
+
+    if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        makeMove("left");
+    }
+
+    if (e.key === "ArrowRight") {
+        e.preventDefault();
+        makeMove("right");
+    }
+
+    if (e.key === "ArrowUp") {
+        e.preventDefault();
+        makeMove("up");
+    }
+
+    if (e.key === "ArrowDown") {
+        e.preventDefault();
+        makeMove("down");
+    }
+
+});
+
+
+let startX = 0;
+let startY = 0;
+
+boardElement.addEventListener("touchstart", function(e) {
+
+    const touch = e.touches[0];
+
+    startX = touch.clientX;
+    startY = touch.clientY;
+
+}, {passive:true});
+
+
+boardElement.addEventListener("touchend", function(e) {
+
+    const touch = e.changedTouches[0];
+
+    const endX = touch.clientX;
+    const endY = touch.clientY;
+
+    const dx = endX - startX;
+    const dy = endY - startY;
+
+    if (
+        Math.abs(dx) < 25 &&
+        Math.abs(dy) < 25
+    ) {
+        return;
+    }
+
+    if (Math.abs(dx) > Math.abs(dy)) {
+
+        if (dx > 0) {
+            makeMove("right");
+        } else {
+            makeMove("left");
+        }
+
+    } else {
+
+        if (dy > 0) {
+            makeMove("down");
+        } else {
+            makeMove("up");
+        }
+
+    }
+
+}, {passive:true});
+
+
+newGame();
+
+</script>
+
+</body>
+</html>
